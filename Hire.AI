@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>YCB Team Bias Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js">
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#050A18;--s1:#0D1426;--s2:#111C33;--s3:#1A2748;--accent:#5B6EF5;--accent2:#7B8BFF;--mint:#36F5C0;--coral:#F55B6E;--amber:#F5A236;--purple:#A78BFA;--tx:#E8EEFF;--tx2:#8899CC;--tx3:#445580;--bd:rgba(91,110,245,0.12);--bd2:rgba(91,110,245,0.25);--r:10px;--rl:16px;--rxl:22px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(91,110,245,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(91,110,245,0.04) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;z-index:0}
+
+/* ── ROLE SCREEN ── */
+#roleScreen{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;gap:2rem}
+.role-title{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;text-align:center;letter-spacing:-0.5px}
+.role-title span{color:var(--accent2)}
+.role-sub{font-size:14px;color:var(--tx2);text-align:center}
+.role-warn{background:rgba(245,91,110,0.1);border:1px solid rgba(245,91,110,0.3);border-radius:var(--r);padding:12px 18px;font-size:12px;color:var(--coral);max-width:460px;line-height:1.7;text-align:center;display:none}
+.role-warn strong{color:#fff}
+.role-cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.role-card{background:var(--s1);border:1.5px solid var(--bd2);border-radius:var(--rxl);padding:2.5rem 2rem;width:270px;cursor:pointer;transition:all .2s;text-align:center}
+.role-card:hover{transform:translateY(-5px);box-shadow:0 12px 40px rgba(91,110,245,0.2)}
+.role-card.employee:hover{border-color:var(--mint);box-shadow:0 12px 40px rgba(54,245,192,0.15)}
+.role-card.admin:hover{border-color:var(--accent);box-shadow:0 12px 40px rgba(91,110,245,0.25)}
+.role-icon{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 1.25rem}
+.role-card.employee .role-icon{background:rgba(54,245,192,0.1);color:var(--mint)}
+.role-card.admin .role-icon{background:rgba(91,110,245,0.12);color:var(--accent2)}
+.role-card h2{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:8px;color:var(--tx)}
+.role-card p{font-size:12px;color:var(--tx2);line-height:1.65}
+.role-badge{display:inline-block;font-size:10px;padding:3px 10px;border-radius:20px;margin-top:12px;font-weight:600}
+.role-card.employee .role-badge{background:rgba(54,245,192,0.1);color:var(--mint)}
+.role-card.admin .role-badge{background:rgba(91,110,245,0.12);color:var(--accent2)}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh;position:relative;z-index:1}
+.sidebar{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-top{padding:1.25rem 1.5rem;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px}
+.brand-name{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;color:var(--tx);flex:1}
+.back-btn{font-size:11px;color:var(--tx3);cursor:pointer;padding:4px 8px;border-radius:6px;border:1px solid var(--bd)}
+.back-btn:hover{color:var(--tx2);border-color:var(--bd2)}
+.sb-section{padding:1.25rem 1.5rem;border-bottom:1px solid var(--bd)}
+.sb-label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:12px;color:var(--tx2);font-weight:500}
+.field input,.field textarea{width:100%;padding:9px 12px;border-radius:var(--r);border:1px solid var(--bd2);background:var(--s2);color:var(--tx);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:all .2s}
+.field input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,110,245,0.15)}
+.field textarea{resize:vertical;min-height:72px;line-height:1.5}
+.finfo{font-size:12px;color:var(--mint);background:rgba(54,245,192,0.06);border:1px solid rgba(54,245,192,0.15);border-radius:var(--r);padding:7px 10px;margin-top:8px;display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 18px;border-radius:var(--r);font-size:13px;font-family:'Inter',sans-serif;font-weight:500;cursor:pointer;transition:all .18s;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#3A4FD4);color:#fff;box-shadow:0 4px 20px rgba(91,110,245,0.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(91,110,245,0.45)}
+.btn-mint{background:linear-gradient(135deg,#1DB890,#0F9070);color:#fff}
+.btn-mint:hover{transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--bd2);color:var(--tx2)}
+.btn-outline:hover{border-color:var(--accent);color:var(--tx)}
+.btn-ghost{background:transparent;border:1px solid var(--bd);color:var(--tx2)}
+.btn-ghost:hover{background:var(--s2);border-color:var(--bd2);color:var(--tx)}
+.btn-full{width:100%;margin-bottom:8px}
+.sb-footer{margin-top:auto;padding:1rem 1.5rem;border-top:1px solid var(--bd);font-size:11px;color:var(--tx3)}
+.sb-footer a{color:var(--accent2);text-decoration:none}
+
+.main{padding:2rem;display:flex;flex-direction:column;gap:1.5rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.pills{display:flex;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid}
+.pill.green{background:rgba(54,245,192,0.08);color:var(--mint);border-color:rgba(54,245,192,0.2)}
+.pill.blue{background:rgba(91,110,245,0.1);color:var(--accent2);border-color:var(--bd2)}
+.pill.amber{background:rgba(245,162,54,0.1);color:var(--amber);border-color:rgba(245,162,54,0.2)}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--mint);animation:pdot 2s ease infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.4}}
+.errbox{border-radius:var(--r);padding:10px 14px;font-size:12px;display:none;font-weight:500}
+.errbox.err{background:rgba(245,91,110,0.1);color:var(--coral);border:1px solid rgba(245,91,110,0.2)}
+.errbox.ok{background:rgba(54,245,192,0.08);color:var(--mint);border:1px solid rgba(54,245,192,0.2)}
+.empty-state{background:var(--s1);border:1.5px dashed var(--bd2);border-radius:var(--rxl);padding:4rem 2rem;text-align:center}
+.empty-icon{width:60px;height:60px;border-radius:18px;background:var(--s3);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--tx3);margin:0 auto 14px}
+.empty-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;margin-bottom:8px}
+.empty-sub{font-size:13px;color:var(--tx2);max-width:280px;margin:0 auto;line-height:1.6}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.met{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:16px 18px;position:relative;overflow:hidden}
+.met::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.met.m1::after{background:linear-gradient(90deg,var(--accent),transparent)}
+.met.m2::after{background:linear-gradient(90deg,var(--coral),transparent)}
+.met.m3::after{background:linear-gradient(90deg,var(--mint),transparent)}
+.met-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;margin-bottom:10px}
+.met.m1 .met-icon{background:rgba(91,110,245,0.12);color:var(--accent2)}
+.met.m2 .met-icon{background:rgba(245,91,110,0.1);color:var(--coral)}
+.met.m3 .met-icon{background:rgba(54,245,192,0.08);color:var(--mint)}
+.met-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:4px}
+.met-val{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;color:var(--tx)}
+.met.m2 .met-val{color:var(--coral)} .met.m3 .met-val{color:var(--mint)}
+.prog-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:14px 16px}
+.prog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:var(--tx2)}
+.prog-pct{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--accent2)}
+.prog-track{height:4px;background:var(--s3);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .3s}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sec-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sec-dot.red{background:var(--coral);box-shadow:0 0 6px var(--coral)}
+.sec-dot.green{background:var(--mint);box-shadow:0 0 6px var(--mint)}
+.sec-title{font-family:'Space Grotesk',sans-serif;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--tx3)}
+.sec-count{font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;margin-left:4px}
+.sec-count.red{background:rgba(245,91,110,0.1);color:var(--coral)}
+.sec-count.green{background:rgba(54,245,192,0.08);color:var(--mint)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:8px;animation:fadeIn .3s ease both;position:relative;overflow:hidden}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card:hover{border-color:var(--bd2)}
+.card.biased{border-left:3px solid var(--coral);background:linear-gradient(135deg,rgba(245,91,110,0.04),var(--s1))}
+.card.clean{border-left:3px solid var(--mint);background:linear-gradient(135deg,rgba(54,245,192,0.04),var(--s1))}
+.card.scanning::after{content:'';position:absolute;top:0;left:-60%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(91,110,245,0.08),transparent);animation:scan 1.6s ease-in-out infinite}
+@keyframes scan{0%{left:-60%}100%{left:160%}}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cname{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:var(--tx);margin-bottom:2px}
+.cfile{font-size:11px;color:var(--tx3)}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.badge.biased{background:rgba(245,91,110,0.12);color:var(--coral);border:1px solid rgba(245,91,110,0.2)}
+.badge.clean{background:rgba(54,245,192,0.08);color:var(--mint);border:1px solid rgba(54,245,192,0.2)}
+.badge.scanning{background:rgba(91,110,245,0.1);color:var(--accent2);border:1px solid var(--bd2)}
+.badge.err{background:rgba(245,162,54,0.1);color:var(--amber);border:1px solid rgba(245,162,54,0.2)}
+.detail{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--tx2);line-height:1.65}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{font-size:11px;padding:2px 8px;border-radius:5px;font-weight:500}
+.tag.warn{background:rgba(245,162,54,0.08);color:var(--amber);border:1px solid rgba(245,162,54,0.15)}
+.tag.good{background:rgba(54,245,192,0.08);color:var(--mint);border:1px solid rgba(54,245,192,0.15)}
+.tag.bad{background:rgba(245,91,110,0.08);color:var(--coral);border:1px solid rgba(245,91,110,0.15)}
+.ats-row{display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.ats-ring{position:relative;width:52px;height:52px;flex-shrink:0}
+.ats-ring svg{transform:rotate(-90deg)}
+.ats-ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700}
+.ats-info{flex:1}
+.ats-title{font-size:11px;font-weight:600;color:var(--tx2);margin-bottom:4px}
+.ats-result-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:1.5rem;margin-bottom:1rem;animation:fadeIn .3s ease}
+.score-hero{display:flex;align-items:center;gap:1.5rem;margin-bottom:1.25rem}
+.score-circle{position:relative;width:88px;height:88px;flex-shrink:0}
+.score-circle svg{transform:rotate(-90deg)}
+.score-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700}
+.score-info h3{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px}
+.score-info p{font-size:12px;color:var(--tx2);line-height:1.5;max-width:320px}
+.kw-label{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--tx3);margin-bottom:8px}
+.suggestion-item{display:flex;gap:10px;padding:10px 12px;background:var(--s2);border-radius:var(--r);margin-bottom:6px;font-size:12px;color:var(--tx2);line-height:1.5;border:1px solid var(--bd)}
+.suggestion-item i{color:var(--accent2);font-size:14px;flex-shrink:0;margin-top:1px}
+.optimized-box{background:var(--s2);border:1px solid var(--bd2);border-radius:var(--rl);padding:1rem 1.25rem;font-size:12px;color:var(--tx2);line-height:1.7;white-space:pre-wrap;max-height:300px;overflow-y:auto;font-family:monospace;margin-bottom:1rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(5,10,24,0.85);backdrop-filter:blur(6px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:var(--s1);border:1px solid var(--bd2);border-radius:var(--rxl);padding:2rem;max-width:420px;width:100%}
+.modal-title{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;color:var(--tx)}
+.modal-sub{font-size:13px;color:var(--tx2);margin-bottom:1.25rem;line-height:1.6}
+.modal-row{display:flex;gap:8px;align-items:center;margin-bottom:1.25rem}
+.modal-row input{flex:1;padding:10px 13px;border-radius:var(--r);border:1px solid var(--bd2);background:var(--s2);color:var(--tx);font-size:15px;font-family:'Space Grotesk',sans-serif;font-weight:700;outline:none;text-align:center}
+#adminResults{display:none;flex-direction:column;gap:1.5rem}
+#bsec,#csec{display:none}
+@media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto}.metrics{grid-template-columns:1fr 1fr}.role-cards{flex-direction:column;align-items:center}}
+
+.chat-box{background:var(--s2);border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden;margin-top:1rem}
+.chat-header{padding:10px 14px;border-bottom:1px solid var(--bd);font-size:12px;font-weight:600;color:var(--tx2);display:flex;align-items:center;gap:8px}
+.chat-messages{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto}
+.chat-msg{display:flex;flex-direction:column;max-width:85%}
+.chat-msg.user{align-self:flex-end;align-items:flex-end}
+.chat-msg.ai{align-self:flex-start;align-items:flex-start}
+.chat-bubble{padding:9px 13px;border-radius:12px;font-size:12px;line-height:1.6}
+.chat-msg.user .chat-bubble{background:var(--accent);color:#fff;border-radius:12px 12px 3px 12px}
+.chat-msg.ai .chat-bubble{background:var(--s3);color:var(--tx);border:1px solid var(--bd);border-radius:12px 12px 12px 3px}
+.chat-msg.ai.loading .chat-bubble{color:var(--tx3)}
+.chat-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--bd);background:var(--s1)}
+.chat-input-row input{flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--bd2);background:var(--s2);color:var(--tx);font-size:13px;font-family:'Inter',sans-serif;outline:none}
+.chat-input-row input:focus{border-color:var(--accent)}
+.chat-send-btn{padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;font-weight:500;white-space:nowrap}
+.chat-send-btn:hover{background:var(--accent2)}
+.chat-send-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── ADMIN LANDING ── */
+#adminLanding{position:relative;z-index:1;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;padding:2rem;gap:2rem}
+.admin-opt-card{background:var(--s1);border:1.5px solid var(--bd2);border-radius:var(--rxl);padding:2.5rem 2rem;width:270px;cursor:pointer;transition:all .2s;text-align:center}
+.admin-opt-card:hover{transform:translateY(-5px)}
+.admin-opt-card.posting:hover{border-color:var(--amber);box-shadow:0 12px 40px rgba(245,162,54,0.15)}
+.admin-opt-card.analyse:hover{border-color:var(--accent);box-shadow:0 12px 40px rgba(91,110,245,0.2)}
+.admin-opt-icon{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 1.25rem}
+.admin-opt-card.posting .admin-opt-icon{background:rgba(245,162,54,0.1);color:var(--amber)}
+.admin-opt-card.analyse .admin-opt-icon{background:rgba(91,110,245,0.12);color:var(--accent2)}
+.admin-opt-card h2{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:8px;color:var(--tx)}
+.admin-opt-card p{font-size:12px;color:var(--tx2);line-height:1.65}
+/* ── JOB POSTING SCREEN ── */
+.job-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.job-card:hover{border-color:var(--bd2)}
+.job-card.active{border-color:var(--amber);background:linear-gradient(135deg,rgba(245,162,54,0.05),var(--s1))}
+.job-card-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:var(--tx)}
+.job-card-meta{font-size:11px;color:var(--tx3);margin-top:3px}
+.app-card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:8px;transition:all .2s;cursor:pointer}
+.app-card:hover{border-color:var(--bd2);transform:translateY(-1px)}
+.app-card.selected{border-color:var(--accent)}
+.app-name{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:var(--tx)}
+.app-meta{font-size:11px;color:var(--tx3);margin-top:2px}
+.msg-panel{background:var(--s2);border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden}
+.msg-panel-head{padding:10px 14px;border-bottom:1px solid var(--bd);font-size:12px;font-weight:600;color:var(--tx2)}
+.msg-list{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:200px;max-height:280px;overflow-y:auto}
+.msg-empty{font-size:12px;color:var(--tx3);text-align:center;padding:2rem 0}
+/* Apply modal */
+.apply-modal{position:fixed;inset:0;background:rgba(5,10,24,0.85);backdrop-filter:blur(6px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
+.apply-box{background:var(--s1);border:1px solid var(--bd2);border-radius:var(--rxl);padding:2rem;max-width:440px;width:100%}
+.apply-title{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;color:var(--tx)}
+.apply-sub{font-size:13px;color:var(--tx2);margin-bottom:1.25rem;line-height:1.6}
+.resume-choice{display:flex;gap:10px;margin-bottom:1.25rem}
+.resume-opt{flex:1;padding:10px;border-radius:var(--r);border:1.5px solid var(--bd2);background:var(--s2);cursor:pointer;text-align:center;font-size:12px;color:var(--tx2);transition:all .2s}
+.resume-opt.selected{border-color:var(--mint);color:var(--mint);background:rgba(54,245,192,0.06)}
+.notify-badge{background:var(--coral);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 6px;margin-left:6px}
+
+</style>
+</head>
+<body>
+
+<!-- ══ ROLE SELECTION ══ -->
+<div id="roleScreen">
+  <div class="role-title">YCB <span>Bias Detection</span></div>
+  <div class="role-sub">Select your role to get started</div>
+
+  <div id="fileWarn" class="role-warn">
+    ⚠ You're opening this file directly — API calls will be blocked.<br>
+    Run in Command Prompt: <strong>python -m http.server 8080</strong><br>
+    Then open: <strong>http://localhost:8080/YCB_Team_Bias_Detection.html</strong>
+  </div>
+
+  <div class="role-cards">
+    <div class="role-card employee" onclick="goRole('employee')">
+      <div class="role-icon"><i class="ti ti-user"></i></div>
+      <h2>I'm a Candidate</h2>
+      <p>Upload your resume, get an ATS compatibility score, keyword analysis, and AI-powered optimization.</p>
+      <span class="role-badge">ATS Score · Optimize</span>
+    </div>
+    <div class="role-card admin" onclick="goRole('admin')">
+      <div class="role-icon"><i class="ti ti-shield-search"></i></div>
+      <h2>I'm Admin / HR</h2>
+      <p>Scan bulk resumes for bias, anonymize candidates, get ATS scores and summaries, export hiring reports.</p>
+      <span class="role-badge">Bias Detection · Anonymise</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EMPLOYEE SCREEN ══ -->
+<div id="employeeScreen" style="display:none">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-name">Candidate Mode</div>
+        <div class="back-btn" onclick="goBack()"><i class="ti ti-arrow-left" style="font-size:11px"></i> Back</div>
+      </div>
+      <div style="display:none"><input type="password" id="empApiKey"/></div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-upload" style="font-size:12px"></i>Your Resume</div>
+        <input type="file" id="empFile" accept=".txt" style="display:none"/>
+        <button class="btn btn-outline btn-full" onclick="document.getElementById('empFile').click()"><i class="ti ti-folder-open" style="font-size:14px"></i> Browse Resume</button>
+        <button class="btn btn-mint btn-full" onclick="runATS()"><i class="ti ti-chart-bar" style="font-size:14px"></i> Analyse ATS Score</button>
+        <div id="empFileInfo" class="finfo"></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-mail" style="font-size:12px"></i>My Applications</div>
+        <button class="btn btn-outline btn-full" onclick="showMyApplications()" style="margin-bottom:0"><i class="ti ti-inbox" style="font-size:14px"></i> View Messages from HR</button>
+      </div>
+      <div style="flex:1"></div>
+      <div class="sb-footer">Free key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div class="pills"><span class="pill green"><span class="ldot"></span>Candidate</span><span class="pill amber"><i class="ti ti-chart-bar" style="font-size:11px"></i>ATS Analysis</span></div></div>
+      <div id="empErr" class="errbox err"></div>
+      <div id="empEmpty"><div class="empty-state"><div class="empty-icon"><i class="ti ti-file-text"></i></div><div class="empty-title">Upload your resume</div><div class="empty-sub">Get ATS score, see missing keywords, and optimize with AI.</div></div></div>
+      <div id="empResults" style="display:none;flex-direction:column;gap:1.5rem"></div>
+    </main>
+  </div>
+</div>
+
+<!-- ══ ADMIN SCREEN ══ -->
+<div id="adminScreen" style="display:none">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-name">Admin / HR Mode</div>
+        <div class="back-btn" onclick="goBack()"><i class="ti ti-arrow-left" style="font-size:11px"></i> Back</div>
+      </div>
+      <div style="display:none"><input type="password" id="apiKey"/></div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-briefcase" style="font-size:12px"></i>Job Profile</div>
+        <div class="field">
+          <label>Job Title / Description</label>
+          <textarea id="jobProfile" placeholder="e.g. Senior Software Engineer — Python, AWS, 5+ years..."></textarea>
+        </div>
+        <div id="jobKwWrap" style="display:none">
+          <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:6px">Extracted Keywords</div>
+          <div id="jobKwTags" class="tags"></div>
+        </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-upload" style="font-size:12px"></i>Upload</div>
+        <input type="file" id="fi" accept=".txt" multiple style="display:none"/>
+        <button class="btn btn-outline btn-full" onclick="document.getElementById('fi').click()"><i class="ti ti-folder-open" style="font-size:14px"></i> Browse Files</button>
+        <button class="btn btn-primary btn-full" onclick="startRun()"><i class="ti ti-player-play" style="font-size:14px"></i> Run Detection</button>
+        <div id="fileInfo" class="finfo"></div>
+      </div>
+      <div class="sb-section" id="sideActions" style="display:none">
+        <div class="sb-label"><i class="ti ti-download" style="font-size:12px"></i>Export</div>
+        <button class="btn btn-mint btn-full" onclick="dlClean()"><i class="ti ti-file-zip" style="font-size:14px"></i> Download ZIP</button>
+        <button class="btn btn-ghost btn-full" onclick="dlReport()"><i class="ti ti-file-analytics" style="font-size:14px"></i> Bias Report</button>
+        <button class="btn btn-primary btn-full" onclick="showSelectModal()"><i class="ti ti-user-check" style="font-size:14px"></i> Select Candidates</button>
+      </div>
+      <div style="flex:1"></div>
+      <div class="sb-footer">Free key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div class="pills"><span class="pill green"><span class="ldot"></span>Live</span><span class="pill blue"><i class="ti ti-lock" style="font-size:11px"></i>Anonymised</span></div></div>
+      <div id="adminErr" class="errbox err"></div>
+      <div id="adminEmpty"><div class="empty-state"><div class="empty-icon"><i class="ti ti-files"></i></div><div class="empty-title">No resumes scanned yet</div><div class="empty-sub">Browse files and click Run Detection to scan for bias.</div></div></div>
+      <div id="adminResults">
+        <div class="metrics">
+          <div class="met m1"><div class="met-icon"><i class="ti ti-files"></i></div><div class="met-label">Total scanned</div><div class="met-val" id="mTotal">0</div></div>
+          <div class="met m3"><div class="met-icon"><i class="ti ti-chart-bar"></i></div><div class="met-label">Avg ATS Score</div><div class="met-val" id="mClean">—</div></div>
+          <div class="met m2"><div class="met-icon"><i class="ti ti-trophy"></i></div><div class="met-label">Top Score</div><div class="met-val" id="mBiased">—</div></div>
+        </div>
+        <div class="prog-card" id="pw" style="display:none">
+          <div class="prog-head"><span id="pLabel">Scanning...</span><span class="prog-pct" id="pPct">0%</span></div>
+          <div class="prog-track"><div class="prog-fill" id="pf" style="width:0%"></div></div>
+        </div>
+
+        <div id="sl"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+
+// ── GROQ KEY ──────────────────────────────────────
+var y = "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";
+// ─────────────────────────────────────────────────
+
+var results = [];
+var empATS = { score:0, grade:"", matched_keywords:[], missing_keywords:[], breakdown:{keyword_match:0,quantified_achievements:0,sections:0,length:0,contact:0} };
+var currentRole = null;
+
+function $(id){ return document.getElementById(id); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+function showErr(msg, success, isEmp){
+  var id = isEmp ? 'empErr' : 'adminErr';
+  var el = $(id); if(!el) return;
+  el.textContent = msg;
+  el.className = 'errbox ' + (success ? 'ok' : 'err');
+  el.style.display = 'block';
+  setTimeout(function(){ el.style.display='none'; }, 6000);
+}
+
+function goBack(){
+  $('roleScreen').style.display = 'flex';
+  $('employeeScreen').style.display = 'none';
+  $('adminScreen').style.display = 'none';
+  currentRole = null;
+  results = [];
+}
+
+function goRole(role){
+  currentRole = role;
+  $('roleScreen').style.display = 'none';
+  if(role === 'employee'){
+    $('employeeScreen').style.display = 'block';
+    if(y && $('empApiKey')) $('empApiKey').value = y;
+  } else {
+    document.getElementById('adminLanding').style.display = 'flex';
+  }
+}
+
+// ── GROQ API ──────────────────────────────────────
+async function callGroq(key, sys, userMsg){
+  var model = 'llama-3.1-8b-instant';
+  var body = JSON.stringify({ model:model, max_tokens:800, temperature:0, messages:[{role:'system',content:sys},{role:'user',content:userMsg}] });
+  for(var attempt=1;attempt<=3;attempt++){
+    try{
+      var res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body:body
+      });
+      if(res.status===429){ await sleep(attempt*4000); continue; }
+      var data = await res.json();
+      if(data.error) throw new Error(data.error.message);
+      return (data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
+    } catch(e){ if(attempt===3) throw e; await sleep(1500); }
+  }
+  throw new Error('Max retries reached');
+}
+
+// ══════════════════════════════════════════════════
+// ── EMPLOYEE / CANDIDATE MODE ──────────────────────
+// ══════════════════════════════════════════════════
+var empResumeText = '';
+var empSuggestions = [];
+
+window.addEventListener('load', function(){
+  if(window.location.protocol === 'file:'){
+    var w = $('fileWarn');
+    if(w) w.style.display = 'block';
+  }
+  var ef = $('empFile');
+  if(ef) ef.addEventListener('change', function(){
+    var files = Array.from(ef.files); if(!files.length) return;
+    var r = new FileReader();
+    r.onload = function(e){ empResumeText = e.target.result||''; };
+    r.readAsText(files[0]);
+    var info = $('empFileInfo'); info.style.display='block';
+    info.innerHTML = '<i class="ti ti-file-check" style="font-size:12px;vertical-align:-1px;margin-right:5px;color:var(--mint)"></i>'+files[0].name+' ready';
+  });
+
+  var fi = $('fi');
+  if(fi) fi.addEventListener('change', function(){
+    var files = Array.from(fi.files); if(!files.length) return;
+    var info = $('fileInfo'); info.style.display='block';
+    info.innerHTML = '<i class="ti ti-file-check" style="font-size:12px;vertical-align:-1px;margin-right:5px;color:var(--mint)"></i>'+files.length+' file(s) ready';
+  });
+});
+
+async function runATS(){
+  if(window.location.protocol === 'file:'){
+    alert('Open via localhost!\n\nIn Command Prompt:\n  cd Downloads\n  python -m http.server 8080\n\nThen open in Chrome:\n  http://localhost:8080/YCB_BiasDetector_v3.html');
+    return;
+  }
+  var key = $('empApiKey').value.trim();
+  if(!key){ showErr('Please enter your Groq API key.', false, true); return; }
+  if(!empResumeText){ showErr('Please select a resume file first.', false, true); return; }
+
+  $('empEmpty').style.display = 'none';
+  $('empResults').style.display = 'flex';
+  $('empResults').innerHTML = '<div class="card scanning"><div class="card-top"><div><div class="cname">Analysing your resume...</div><div class="cfile">ATS compatibility check in progress</div></div><span class="badge scanning">Scanning</span></div></div>';
+
+  var atsSys = 'You are an ATS (Applicant Tracking System) expert. Analyse the given resume for ATS compatibility.\nReturn ONLY valid JSON:\n{"score":75,"grade":"Good","found_keywords":["Python","SQL","Machine Learning"],"missing_keywords":["Agile","AWS","Leadership"],"suggestions":["Add more quantified achievements","Include industry-specific keywords","Improve formatting for ATS parsing","Add a skills section","Use standard section headings"],"platform_comparison":"Based on LinkedIn and Indeed standards, this resume would rank in the top X% for software engineering roles. [2-3 sentences about how it compares to typical resumes on major job platforms.]"}';
+
+  try{
+    var raw = await callGroq(key, atsSys, 'Analyse this resume for ATS compatibility:\n\n'+empResumeText.slice(0,3000));
+    var m = raw.match(/\{[\s\S]*\}/);
+    var d = {}; try{ d=m?JSON.parse(m[0]):{};} catch(e){ d={}; }
+
+    // Calculate score from AI keyword results + structural analysis
+    var foundKws = d.found_keywords || [];
+    var missingKws = d.missing_keywords || [];
+    // Calculate score programmatically using AI keywords + resume text analysis
+    var atsResult = calcATSScore(empResumeText, foundKws.concat(missingKws));
+    // Override keyword score with AI's found/missing ratio (more accurate)
+    var kwScore      = foundKws.length + missingKws.length > 0
+      ? Math.round((foundKws.length / (foundKws.length + missingKws.length)) * 35)
+      : atsResult.breakdown.keyword_match;
+    var workScore    = atsResult.breakdown.work_history;
+    var sectionScore = atsResult.breakdown.section_headers;
+    var formatScore  = atsResult.breakdown.formatting;
+    var achScore     = atsResult.breakdown.achievements;
+    var workNotes    = '';
+    var score = Math.min(99, Math.max(5, kwScore + workScore + sectionScore + formatScore + achScore));
+    var grade = score>=80?'Excellent':score>=65?'Good':score>=45?'Average':'Needs Work';
+    var color = score>=80?'#36F5C0':score>=60?'#F5A236':'#F55B6E';
+    var circumference = 2*Math.PI*34;
+    var dash = (score/100)*circumference;
+    empSuggestions = d.suggestions||[];
+    // Also store the raw job profile keywords for consistent re-scoring
+    var _jobKws = [];
+    var _kwTagsEl = document.getElementById('jobKwTags');
+    if(_kwTagsEl) _kwTagsEl.querySelectorAll('span').forEach(function(sp){ _jobKws.push(sp.textContent.trim()); });
+    empATS = {score:score, grade:grade, matched_keywords:foundKws, missing_keywords:missingKws,
+      work_notes:workNotes, job_keywords:_jobKws,
+      breakdown:{keyword_match:kwScore, work_history:workScore, section_headers:sectionScore, formatting:formatScore, achievements:achScore}};
+
+    $('empResults').innerHTML =
+      '<div class="ats-result-card">'+
+        '<div class="score-hero">'+
+          '<div class="score-circle">'+
+            '<svg width="88" height="88" viewBox="0 0 88 88">'+
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="#1A2748" stroke-width="8"/>'+
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="'+color+'" stroke-width="8" stroke-dasharray="'+dash+' '+circumference+'" stroke-linecap="round"/>'+
+            '</svg>'+
+            '<div class="score-num" style="color:'+color+'">'+score+'%</div>'+
+          '</div>'+
+          '<div class="score-info">'+
+            '<h3 style="color:'+color+'">'+grade+'</h3>'+
+            '<p>'+(d.platform_comparison||'Your resume has been analysed for ATS compatibility.')+'</p>'+
+          '</div>'+
+        '</div>'+
+        '<div class="kw-section">'+
+          '<div class="kw-label">✓ ATS Keywords Found</div>'+
+          '<div class="tags">'+(d.found_keywords||[]).map(function(k){return '<span class="tag good">'+k+'</span>';}).join('')+'</div>'+
+        '</div>'+
+        '<div class="kw-section">'+
+          '<div class="kw-label">✗ Missing Keywords</div>'+
+          '<div class="tags">'+(d.missing_keywords||[]).map(function(k){return '<span class="tag bad">'+k+'</span>';}).join('')+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="ats-result-card">'+
+        '<div class="kw-label" style="margin-bottom:12px">Optimization Suggestions</div>'+
+        empSuggestions.map(function(s,i){return '<div class="suggestion-item"><i class="ti ti-bulb"></i><span><strong>'+(i+1)+'.</strong> '+s+'</span></div>';}).join('')+
+        '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--bd)">'+
+        '<div class="kw-label" style="margin-bottom:10px">Score Breakdown</div>'+
+        '<div style="display:flex;flex-direction:column;gap:7px">'+
+          [
+            {label:'Keyword Matching',score:empATS.breakdown.keyword_match,max:35,tip:'Hard skills, certs, job titles'},
+            {label:'Work History Alignment',score:empATS.breakdown.work_history,max:25,tip:empATS.work_notes||'Role & responsibility match'},
+            {label:'Section Headers',score:empATS.breakdown.section_headers,max:20,tip:'Standard headings present'},
+            {label:'Formatting & Layout',score:empATS.breakdown.formatting,max:10,tip:'Clean, readable structure'},
+            {label:'Quantified Achievements',score:empATS.breakdown.achievements,max:10,tip:'Numbers and metrics in bullets'}
+          ].map(function(b){
+            var pct = Math.round((b.score/b.max)*100);
+            var col = pct>=80?'var(--mint)':pct>=50?'var(--amber)':'var(--coral)';
+            return '<div style="background:var(--s3);border-radius:8px;padding:8px 12px">'+
+              '<div style="display:flex;justify-content:space-between;margin-bottom:5px">'+
+                '<span style="font-size:11px;font-weight:600;color:var(--tx2)">'+b.label+'</span>'+
+                '<span style="font-size:11px;font-weight:700;color:'+col+'">'+b.score+'/'+b.max+'</span>'+
+              '</div>'+
+              '<div style="height:3px;background:var(--bd);border-radius:3px;overflow:hidden">'+
+                '<div style="height:100%;width:'+pct+'%;background:'+col+';border-radius:3px"></div>'+
+              '</div>'+
+              '<div style="font-size:10px;color:var(--tx3);margin-top:4px">'+b.tip+'</div>'+
+            '</div>';
+          }).join('')+
+        '</div></div>'+
+        '<div style="display:flex;gap:10px;margin-top:1rem">'+
+          '<button class="btn btn-primary" onclick="optimizeResume()" style="flex:1"><i class="ti ti-wand" style="font-size:14px"></i> Optimize My Resume</button>'+
+          '<button class="btn btn-ghost" onclick="downloadOriginal()" style="flex:1"><i class="ti ti-download" style="font-size:14px"></i> Download Original</button>'+
+          '<button class="btn btn-mint" onclick="showApplyModal()" style="flex:1"><i class="ti ti-send" style="font-size:14px"></i> Apply for Job</button>'+
+        '</div>'+
+      '</div>'+
+      '<div id="optimizedSection" style="display:none"></div>';
+
+  } catch(e){ showErr('Error: '+e.message, false, true); }
+}
+
+async function optimizeResume(){
+  var key = $('empApiKey').value.trim();
+  if(!empResumeText||!key) return;
+  var os = $('optimizedSection'); if(!os) return;
+  os.style.display='block';
+
+  // Step 1: Optimize
+  os.innerHTML = '<div class="card scanning"><div class="card-top"><div><div class="cname">Optimizing your resume...</div><div class="cfile">Rewriting for ATS compatibility</div></div><span class="badge scanning">Step 1/2</span></div></div>';
+  var optSys = 'You are a professional resume writer. Rewrite the given resume to be more ATS-friendly based on the suggestions provided. Keep ALL facts, companies, dates, and achievements accurate — only improve phrasing, add missing keyword types, improve structure, and use standard ATS-friendly headings. Return ONLY the improved resume text, no explanation.';
+  var improved;
+  try{ improved = await callGroq(key, optSys, 'Optimize this resume for ATS:\n\nSuggestions:\n'+empSuggestions.join('\n')+'\n\nOriginal:\n'+empResumeText.slice(0,2500)); }
+  catch(e){ showErr('Optimization failed: '+e.message, false, true); return; }
+
+    // Step 2: Re-score optimized resume using calcATSScore (same method as original)
+    var origScore = empATS.score || 0;
+    var ob = empATS.breakdown || {};
+    // Use original job profile keywords for consistent comparison
+    var origKws = (empATS.job_keywords && empATS.job_keywords.length > 0)
+      ? empATS.job_keywords
+      : (empATS.matched_keywords||[]).concat(empATS.missing_keywords||[]);
+    // Re-score ORIGINAL with same keywords to get consistent before score
+    var origATS = calcATSScore(empResumeText, origKws);
+    var newATS = calcATSScore(improved, origKws);
+    // Use re-scored original so comparison is apples-to-apples
+    origScore = origATS.score;
+    ob = origATS.breakdown;
+    var nKw  = newATS.breakdown.keyword_match;
+    var nWk  = newATS.breakdown.work_history;
+    var nSec = newATS.breakdown.section_headers;
+    var nFmt = newATS.breakdown.formatting;
+    var nAch = newATS.breakdown.achievements;
+    var newScore = newATS.score;
+
+  var diff = newScore - origScore;
+  var diffTxt = diff > 0 ? '+'+diff : (diff === 0 ? '±0' : String(diff));
+  var diffCol = diff > 0 ? 'var(--mint)' : diff < 0 ? 'var(--coral)' : 'var(--tx3)';
+  var origCol = origScore>=80?'#36F5C0':origScore>=60?'#F5A236':'#F55B6E';
+  var newCol  = newScore>=80 ?'#36F5C0':newScore>=60 ?'#F5A236':'#F55B6E';
+
+  var criteria = [
+    {l:'Keyword Matching',    o:ob.keyword_match  ||0, n:nKw,  max:35},
+    {l:'Work History',        o:ob.work_history   ||0, n:nWk,  max:25},
+    {l:'Section Headers',     o:ob.section_headers||0, n:nSec, max:20},
+    {l:'Formatting',          o:ob.formatting     ||0, n:nFmt, max:10},
+    {l:'Achievements',        o:ob.achievements   ||0, n:nAch, max:10}
+  ];
+
+  var rows = criteria.map(function(c){
+    var d2 = c.n - c.o;
+    var dc = d2>0?'var(--mint)':d2<0?'var(--coral)':'var(--tx3)';
+    var dt = d2>0?('+'+d2):(d2===0?'—':String(d2));
+    return '<div style="display:flex;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd)">'+
+      '<span style="font-size:11px;color:var(--tx2);flex:1">'+c.l+'</span>'+
+      '<span style="font-size:11px;color:var(--tx3);width:42px;text-align:center">'+c.o+'/'+c.max+'</span>'+
+      '<span style="font-size:12px;font-weight:700;width:42px;text-align:center;color:'+dc+'">'+dt+'</span>'+
+      '<span style="font-size:11px;font-weight:600;width:42px;text-align:right;color:'+newCol+'">'+c.n+'/'+c.max+'</span>'+
+    '</div>';
+  }).join('');
+
+  os.innerHTML =
+    '<div class="ats-result-card">'+
+      // Score comparison
+      '<div style="display:flex;align-items:center;gap:12px;padding-bottom:1.25rem;margin-bottom:1.25rem;border-bottom:1px solid var(--bd)">'+
+        '<div style="flex:1;text-align:center">'+
+          '<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:6px">Original</div>'+
+          '<div style="font-size:44px;font-weight:700;color:'+origCol+'">'+origScore+'%</div>'+
+        '</div>'+
+        '<div style="text-align:center;padding:0 8px">'+
+          '<div style="font-size:26px;font-weight:800;color:'+diffCol+'">'+diffTxt+'</div>'+
+          '<div style="font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em">change</div>'+
+        '</div>'+
+        '<div style="flex:1;text-align:center">'+
+          '<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:'+newCol+';margin-bottom:6px">Optimized</div>'+
+          '<div style="font-size:44px;font-weight:700;color:'+newCol+'">'+newScore+'%</div>'+
+        '</div>'+
+      '</div>'+
+      // Criteria table
+      '<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:6px">Criteria Breakdown</div>'+
+      '<div style="display:flex;align-items:center;padding:4px 0;margin-bottom:2px">'+
+        '<span style="font-size:10px;color:var(--tx3);flex:1">Criterion</span>'+
+        '<span style="font-size:10px;color:var(--tx3);width:42px;text-align:center">Before</span>'+
+        '<span style="font-size:10px;color:var(--tx3);width:42px;text-align:center">Δ</span>'+
+        '<span style="font-size:10px;color:var(--tx3);width:42px;text-align:right">After</span>'+
+      '</div>'+
+      rows+
+      // Optimized text
+      '<div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mint);margin:1rem 0 8px">✓ Optimized Resume</div>'+
+      '<div class="optimized-box">'+improved+'</div>'+
+      '<div style="display:flex;gap:10px;margin-bottom:1rem">'+
+        '<button class="btn btn-mint" onclick="downloadOptimized(\''+encodeURIComponent(improved)+'\')" style="flex:1"><i class="ti ti-download" style="font-size:14px"></i> Download Optimized</button>'+
+        '<button class="btn btn-ghost" onclick="document.getElementById(\'optimizedSection\').style.display=\'none\'" style="flex:1">Close</button>'+
+      '</div>'+
+      // Chat
+      '<div class="chat-box">'+
+        '<div class="chat-header"><i class="ti ti-message-chatbot" style="font-size:14px;color:var(--accent2)"></i> Resume Coach — ask me anything</div>'+
+        '<div class="chat-messages" id="chatMessages">'+
+          '<div class="chat-msg ai"><div class="chat-bubble">Score improved from <strong style="color:var(--amber)">'+origScore+'%</strong> → <strong style="color:'+newCol+'">'+newScore+'%</strong> ('+diffTxt+'). I have full context of both versions. Ask me anything — <em>improve my summary</em>, <em>add AWS keywords</em>, <em>rewrite bullet points</em>, or <em>what should I fix next?</em></div></div>'+
+        '</div>'+
+        '<div class="chat-input-row">'+
+          '<input type="text" id="chatInput" placeholder="Ask about your resume..." onkeydown="if(event.key===\'Enter\')sendChat()"/>'+
+          '<button class="chat-send-btn" id="chatSendBtn" onclick="sendChat()"><i class="ti ti-send" style="font-size:13px"></i></button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  window._chatCtx = {original:empResumeText, optimized:improved, origScore:origScore, newScore:newScore, suggestions:empSuggestions};
+  window._chatHistory = [];
+}
+
+function downloadOptimized(encoded){
+  var text = decodeURIComponent(encoded);
+  dl(text, 'optimized_resume.txt');
+}
+function downloadOriginal(){ dl(empResumeText, 'original_resume.txt'); }
+
+// ══════════════════════════════════════════════════
+// ── ADMIN MODE ────────────────────────────────────
+// ══════════════════════════════════════════════════
+function updateMets(){
+  if($('mTotal')) $('mTotal').textContent=results.length;
+  var scored = results.filter(function(r){ return r.ats_score>0; });
+  if(scored.length){
+    var avg = Math.round(scored.reduce(function(s,r){return s+r.ats_score;},0)/scored.length);
+    var top = Math.max.apply(null, scored.map(function(r){return r.ats_score;}));
+    if($('mClean')) $('mClean').textContent = avg+'%';
+    if($('mBiased')) $('mBiased').textContent = top+'%';
+  } else {
+    if($('mClean')) $('mClean').textContent='—';
+    if($('mBiased')) $('mBiased').textContent='—';
+  }
+}
+
+async function startRun(){
+  var files=Array.from($('fi').files);
+  if(!files.length){ showErr('Please select files first.'); return; }
+  $('fileInfo').style.display='none';
+  $('adminEmpty').style.display='none';
+  $('adminResults').style.display='flex';
+  $('adminResults').style.flexDirection='column';
+  $('adminResults').style.gap='1.5rem';
+  // Extract job keywords first if job profile set
+  if($('jobProfile') && $('jobProfile').value.trim()){
+    showErr('Extracting job keywords...', true);
+    await extractJobKeywords();
+  }
+  await handleFiles(files);
+}
+
+async function handleFiles(files){
+  // Must run on localhost, not file://
+  if(window.location.protocol === 'file:'){
+    alert('Open via localhost!\n\nIn Command Prompt:\n  cd Downloads\n  python -m http.server 8080\n\nThen open in Chrome:\n  http://localhost:8080/YCB_BiasDetector_v3.html');
+    return;
+  }
+  var key=$('apiKey').value.trim();
+  if(!key){ showErr('Please enter your Groq API key.'); return; }
+  if(!key.startsWith('gsk_')){ showErr('Invalid key — Groq keys start with gsk_'); return; }
+  results=[];
+  if($('sideActions')) $('sideActions').style.display='none';
+  if($('sl')) $('sl').innerHTML='';
+  updateMets(); $('pw').style.display='block';
+
+  var allResumes=[],usedIds=[];
+  for(var i=0;i<files.length;i++){
+    var text=await readFile(files[i]);
+    var parts=splitResumes(text,files[i].name);
+    for(var j=0;j<parts.length;j++) allResumes.push(parts[j]);
+  }
+
+  // Pre-add all scanning cards so user sees them immediately
+  for(var k=0;k<allResumes.length;k++){
+    addScanCard('c'+k, allResumes[k].label);
+  }
+  $('pLabel').textContent='Scanning 0 of '+allResumes.length+'...';
+
+  for(var k=0;k<allResumes.length;k++){
+    var id='c'+k;
+    $('pf').style.width=Math.round((k/allResumes.length)*100)+'%';
+    $('pPct').textContent=Math.round((k/allResumes.length)*100)+'%';
+    $('pLabel').textContent='Scanning '+(k+1)+' of '+allResumes.length+'...';
+    var earlyId=randID(); usedIds.push(earlyId);
+    try{
+      var r=await analyzeResume(allResumes[k].label,allResumes[k].text,key,earlyId);
+      r.resumeId=earlyId;
+      results.push(r);
+      updateCard(id,r);
+      updateMets();
+    } catch(e){
+      var errR={filename:allResumes[k].label,biased:false,error:true,bias_type:[],reason:'Error: '+e.message,candidate_name:allResumes[k].label,severity:'none',ats_score:0,ats_keywords:[],missing_keywords:[],summary:'',platform_comparison:'',done:true,text:allResumes[k].text,resumeId:earlyId};
+      results.push(errR);
+      updateCard(id,errR);
+      updateMets();
+    }
+    if(k<allResumes.length-1) await sleep(600);
+  }
+
+  $('pf').style.width='100%'; $('pPct').textContent='100%'; $('pLabel').textContent='Done!';
+  setTimeout(function(){ $('pw').style.display='none'; },1000);
+  rebuild();
+}
+
+function readFile(f){
+  return new Promise(function(resolve){
+    var r=new FileReader(); r.onload=function(e){resolve(e.target.result||'');};r.readAsText(f);
+  });
+}
+
+function extractLabel(p, fallback){
+  var nameMatch = p.match(/NAME\s*:\s*(.+)/i);
+  if(nameMatch) return nameMatch[1].trim();
+  var lines = p.trim().split('\n');
+  for(var k=0;k<Math.min(lines.length,6);k++){
+    var l=lines[k].trim();
+    if(l.length>2&&l.length<60&&!l.includes(':')&&!l.includes('=')&&!l.includes('[')){ return l; }
+  }
+  return fallback;
+}
+
+function splitResumes(text,fname){
+  // Format 1: === RESUME #N ===
+  var parts=text.split(/===\s*RESUME\s*#\d+\s*===/i).filter(function(p){return p.trim().length>100;});
+  if(parts.length>1) return parts.map(function(p,i){return {label:extractLabel(p,fname+' #'+(i+1)),text:p.trim()};});
+
+  // Format 2: [PROFILE N] [CANDIDATE N] [APPLICANT N]
+  var parts2=text.split(/\[(?:PROFILE|CANDIDATE|APPLICANT|RESUME)\s*\d+\]/i).filter(function(p){return p.trim().length>50;});
+  if(parts2.length>1) return parts2.map(function(p,i){return {label:extractLabel(p,fname+' #'+(i+1)),text:p.trim()};});
+
+  // Format 3: --- separator
+  var parts3=text.split(/\n-{3,}\n/).filter(function(p){return p.trim().length>50;});
+  if(parts3.length>1) return parts3.map(function(p,i){return {label:extractLabel(p,fname+' #'+(i+1)),text:p.trim()};});
+
+  // Format 4: ==== separator
+  var parts4=text.split(/\n={4,}\n/).filter(function(p){return p.trim().length>100;});
+  if(parts4.length>1) return parts4.map(function(p,i){return {label:extractLabel(p,fname+' #'+(i+1)),text:p.trim()};});
+
+  // Single resume
+  return [{label:extractLabel(text,fname),text:text.trim()}];
+}
+
+
+function calcATSScore(resumeText, jobKeywords) {
+  var text = resumeText.toLowerCase();
+  var resumeLines = (resumeText.match(/[^\r\n]+/g)||[]);
+  var nonEmpty = resumeLines.filter(function(l){ return l.trim().length > 0; });
+
+  // 1. Keyword score (35 pts) — density: count total keyword occurrences
+  var matched = [], missing = [];
+  var kwDensity = 0;
+  if(jobKeywords && jobKeywords.length > 0){
+    jobKeywords.forEach(function(kw){
+      var kwLow = kw.toLowerCase();
+      var count = (text.match(new RegExp(kwLow.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'g'))||[]).length;
+      if(count > 0){ matched.push(kw); kwDensity += count; } else { missing.push(kw); }
+    });
+    // Score: ratio of found keywords (20pts) + density bonus (15pts)
+    var foundRatio = matched.length / jobKeywords.length;
+    var densityBonus = Math.min(15, kwDensity * 2);
+    var kwScore = Math.round(foundRatio * 20 + densityBonus);
+    kwScore = Math.min(35, kwScore);
+  } else {
+    var kwScore = 18;
+  }
+
+  // 2. Work history score (25 pts) — count signals, not just presence
+  var workPatterns = [
+    /(20[0-9][0-9]|19[0-9][0-9])\s*[-]\s*(20[0-9][0-9]|present|current)/ig,
+    /(managed|led|developed|designed|built|implemented|delivered|achieved|increased|reduced|improved|created|launched|optimized|automated|architected|coordinated|oversaw)/ig,
+    /(senior|junior|lead|principal|staff|manager|director|engineer|analyst|developer|consultant|associate)/ig,
+    /(years?\s+of\s+experience|yr\s+of\s+exp)/ig
+  ];
+  var workCount = 0;
+  workPatterns.forEach(function(p){
+    var hits = (resumeText.match(p)||[]).length;
+    workCount += hits;
+  });
+  var workScore = Math.min(25, Math.round(workCount * 2.5));
+
+  // 3. Section headers (20 pts) — count standard headers found
+  var sectionPatterns = [
+    /(summary|objective|profile|about\s+me)/i,
+    /(experience|employment|work\s+history|career)/i,
+    /(education|academic|qualification|degree)/i,
+    /(skills|technical\s+skills|competencies|expertise)/i,
+    /(projects?|certifications?|achievements?|awards?|publications?)/i
+  ];
+  var secHits = sectionPatterns.filter(function(r){ return r.test(resumeText); }).length;
+  var secScore = Math.round((secHits / 5) * 20);
+
+  // 4. Formatting score (10 pts)
+  var hasEmail = /@[\w.-]+\.\w+/.test(resumeText) ? 2 : 0;
+  var hasPhone = /(\+?\d[\d\s\-().]{7,}\d)/.test(resumeText) ? 2 : 0;
+  var bulletCount = resumeLines.filter(function(l){ return /^\s*[•\-\*\+>]/.test(l); }).length;
+  var bulletScore = Math.min(4, Math.round(bulletCount / 3));
+  var lengthOk = nonEmpty.length >= 15 && nonEmpty.length <= 80 ? 2 : 0;
+  var fmtScore = hasEmail + hasPhone + bulletScore + lengthOk;
+
+  // 5. Quantified achievements (10 pts) — count lines with numbers+units
+  var qLines = resumeLines.filter(function(l){
+    return l.length > 15 && /[0-9]+\s*(%|x|k|m|\+|times?|percent|million|thousand|users?|customers?|revenue|projects?)/i.test(l);
+  });
+  var achScore = Math.min(10, qLines.length * 2);
+
+  var total = Math.max(5, Math.min(99, kwScore + workScore + secScore + fmtScore + achScore));
+  var grade = total >= 80 ? 'Excellent' : total >= 65 ? 'Good' : total >= 45 ? 'Average' : 'Needs Work';
+
+  return {
+    score: total, grade: grade,
+    matched_keywords: matched, missing_keywords: missing,
+    breakdown: { keyword_match: kwScore, work_history: workScore, section_headers: secScore, formatting: fmtScore, achievements: achScore }
+  };
+}
+
+async function extractJobKeywords(){
+  var jobProfile = $('jobProfile') ? $('jobProfile').value.trim() : '';
+  if(!jobProfile) return [];
+  var key = $('apiKey').value.trim(); if(!key) return [];
+  try{
+    var sys = 'You are an ATS keyword extraction specialist. Given a job title or description, extract keywords a resume MUST contain to pass ATS screening for that specific role. Rules: (1) Understand the field first — tech, marketing, finance, HR, legal, medical, creative, operations, etc. (2) Extract ONLY role-specific, concrete, measurable terms: for tech roles use tools/languages/frameworks; for marketing roles use platforms/strategies/metrics; for finance use software/standards/certifications; for HR use systems/frameworks/compliance terms. (3) NEVER include: "data", "team", "experience", "skills", "ability", "strong", "excellent", "work", "knowledge", "understanding", "management", "analysis", "solutions", "systems", "development" — these are meaningless filler. (4) Max 12 keywords, each must be something that would appear verbatim on a qualified resume. Return ONLY a JSON array. Examples: Tech: ["Python","Django","REST API","AWS","Docker","CI/CD","PostgreSQL"] | Marketing: ["Google Analytics","SEO","HubSpot","Meta Ads","A/B Testing","Content Strategy","Email Campaigns"] | Finance: ["Excel","SAP","GAAP","CPA","Financial Modeling","Bloomberg","DCF Analysis"] | HR: ["SAP SuccessFactors","HRIS","Talent Acquisition","SHRM","Onboarding","Compliance","Performance Management"]';
+    var raw = await callGroq(key, sys, 'Job profile: '+jobProfile);
+    var m = raw.match(/\[[\s\S]*?\]/);
+    var kws = m ? JSON.parse(m[0]) : [];
+    var kwWrap = $('jobKwWrap'), kwTags = $('jobKwTags');
+    if(kwWrap && kwTags && kws.length){
+      kwWrap.style.display='block';
+      kwTags.innerHTML = kws.map(function(k){return '<span class="tag good">'+k+'</span>';}).join('');
+    }
+    return kws;
+  } catch(e){ return []; }
+}
+
+async function analyzeResume(label,text,key,resumeId){
+  var snippet=text.slice(0,3000);
+  var jobProfile = ($('jobProfile')&&$('jobProfile').value.trim()) ? $('jobProfile').value.trim() : '';
+  var jobContext = jobProfile ? ' The job being hired for is: '+jobProfile+'.' : '';
+
+  // Single call: get candidate name + summary + platform comparison only
+  var summarySys = 'You are a resume analyst. Read this resume and return ONLY JSON: {"candidate_name":"Full Name","summary":"2-3 sentence professional summary of qualifications, key skills and experience level.","platform_comparison":"One sentence on how this resume compares to typical profiles on LinkedIn/Indeed for this role."}'+jobContext;
+
+  try{
+    var raw = await callGroq(key, summarySys, 'Analyse this resume:\n\n'+snippet);
+    var m = raw.match(/\{[\s\S]*\}/); var parsed = {};
+    try{ parsed = m ? JSON.parse(m[0]) : {}; } catch(e2){ parsed = {}; }
+
+    // Anonymize
+    var anonSys = 'Anonymize this resume. Replace the full name with [CANDIDATE '+resumeId+']. Append ('+resumeId+') after the phone number. Remove photos, gender pronouns (use they/their), titles (Mr/Mrs/Miss). Return ONLY the cleaned resume text.';
+    var anonText = await callGroq(key, anonSys, 'Anonymize:\n\n'+snippet);
+
+    // ATS score programmatically
+    var jobKws = [];
+    var jobKwTags = $('jobKwTags');
+    if(jobKwTags) jobKwTags.querySelectorAll('span').forEach(function(sp){ jobKws.push(sp.textContent.trim()); });
+    var atsResult = calcATSScore(text, jobKws);
+
+    return {
+      filename:label, candidate_name:parsed.candidate_name||label,
+      summary:parsed.summary||'', platform_comparison:parsed.platform_comparison||'',
+      ats_score:atsResult.score, ats_grade:atsResult.grade,
+      ats_keywords:atsResult.matched_keywords, missing_keywords:atsResult.missing_keywords,
+      ats_breakdown:atsResult.breakdown,
+      biased:false, bias_type:[], done:true, text:text, anon_text:anonText.trim(), resumeId:resumeId
+    };
+  } catch(e){
+    showErr('Error: '+e.message);
+    return {filename:label, candidate_name:label, summary:'', platform_comparison:'',
+      ats_score:0, ats_keywords:[], missing_keywords:[], biased:false, error:true, done:true, text:text, resumeId:resumeId};
+  }
+}
+
+function atsRing(score){
+  var color=score>=80?'#36F5C0':score>=60?'#F5A236':'#F55B6E';
+  var c=2*Math.PI*18, dash=(score/100)*c;
+  return '<div class="ats-ring"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="18" fill="none" stroke="#1A2748" stroke-width="5"/><circle cx="26" cy="26" r="18" fill="none" stroke="'+color+'" stroke-width="5" stroke-dasharray="'+dash+' '+c+'" stroke-linecap="round"/></svg><div class="ats-ring-label" style="color:'+color+'">'+score+'%</div></div>';
+}
+
+function addScanCard(id,label){
+  var d=document.createElement('div'); d.id=id; d.className='card scanning';
+  d.innerHTML='<div class="card-top"><div><div class="cname">'+label+'</div><div class="cfile">Scanning...</div></div></div>';
+  $('sl').appendChild(d);
+}
+
+function updateCard(id,r){
+  var d=$(id); if(!d) return;
+  d.className='card '+(r.error?'':(r.biased?'biased':'clean'));
+  var kwTags=r.ats_keywords&&r.ats_keywords.length?'<div class="tags">'+r.ats_keywords.slice(0,6).map(function(k){return '<span class="tag good">'+k+'</span>';}).join('')+'</div>':'';
+  var missingTags=r.missing_keywords&&r.missing_keywords.length?'<div style="font-size:10px;color:var(--tx3);margin:5px 0 3px">Missing:</div><div class="tags">'+r.missing_keywords.slice(0,4).map(function(k){return '<span class="tag bad">'+k+'</span>';}).join('')+'</div>':'';
+  var summary=r.summary?'<div style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5">'+r.summary+'</div>':'';
+  var platform=r.platform_comparison?'<div style="font-size:11px;color:var(--tx3);margin-top:4px;font-style:italic">'+r.platform_comparison+'</div>':'';
+  d.innerHTML=
+    '<div class="card-top"><div><div class="cname">'+r.candidate_name+'</div><div class="cfile">'+r.filename+'</div></div></div>'+
+    (r.ats_score?
+      '<div class="ats-row">'+
+        atsRing(r.ats_score)+
+        '<div class="ats-info">'+
+          '<div class="ats-title">ATS Score: '+r.ats_score+'%</div>'+
+          (kwTags?'<div class="kw-label" style="font-size:10px;margin:4px 0 4px">Keywords found:</div>'+kwTags:'')+
+          summary+platform+
+        '</div>'+
+      '</div>':''
+    );
+}
+
+function rebuild(){
+  var sl = $('sl'); if(!sl) return;
+  sl.innerHTML = '';
+  // Sort by ATS score descending
+  var sorted = results.slice().sort(function(a,b){ return (b.ats_score||0)-(a.ats_score||0); });
+  sorted.forEach(function(r){
+    var d = document.createElement('div');
+    d.className = 'card ' + (r.error ? '' : 'clean');
+    var kwTags = (r.ats_keywords&&r.ats_keywords.length) ? '<div class="tags">'+r.ats_keywords.slice(0,6).map(function(k){return '<span class="tag good">'+k+'</span>';}).join('')+'</div>' : '';
+    var missTags = (r.missing_keywords&&r.missing_keywords.length) ? '<div style="font-size:10px;color:var(--tx3);margin:5px 0 3px">Missing:</div><div class="tags">'+r.missing_keywords.slice(0,4).map(function(k){return '<span class="tag bad">'+k+'</span>';}).join('')+'</div>' : '';
+    var summary = r.summary ? '<div style="font-size:11px;color:var(--tx2);margin-top:6px;line-height:1.55">'+r.summary+'</div>' : '';
+    var platform = r.platform_comparison ? '<div style="font-size:11px;color:var(--tx3);margin-top:4px;font-style:italic">'+r.platform_comparison+'</div>' : '';
+    d.innerHTML =
+      '<div class="card-top"><div><div class="cname">'+r.candidate_name+'</div><div class="cfile">'+r.filename+'</div></div></div>'+
+      (r.ats_score ?
+        '<div class="ats-row">'+atsRing(r.ats_score)+
+          '<div class="ats-info">'+
+            '<div class="ats-title">ATS Score: '+r.ats_score+'%</div>'+
+            kwTags + missTags + summary + platform +
+          '</div>'+
+        '</div>' : (r.error ? '<div class="detail" style="color:var(--coral)">'+r.reason+'</div>' : '')
+      );
+    sl.appendChild(d);
+  });
+  if($('sideActions')) $('sideActions').style.display = 'block';
+}
+
+function randID(){return Math.floor(100000+Math.random()*900000);}
+
+async function dlClean(){
+  if(!results.length){alert('No resumes scanned yet.');return;}
+  var zip=new JSZip(),rFolder=zip.folder('Anonymized_Resumes'),mFolder=zip.folder('Confidential');
+  results.forEach(function(r){rFolder.file('Resume_'+r.resumeId+'.txt','RESUME ID: '+r.resumeId+'\n'+'='.repeat(40)+'\n\n'+(r.anon_text||r.text));});
+  var map='RESUME IDENTITY MAPPING\nGenerated: '+new Date().toLocaleString()+'\n'+'='.repeat(40)+'\nCONFIDENTIAL\n'+'='.repeat(40)+'\n\n';
+  results.forEach(function(r){map+='ID '+r.resumeId+' = '+r.candidate_name+'\n';});
+  mFolder.file('identity_mapping_CONFIDENTIAL.txt',map);
+  showErr('Preparing ZIP...',true);
+  var blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='YCB_Bias_Detection_Results.zip';a.click();URL.revokeObjectURL(a.href);
+  showErr(results.length+' resumes exported.',true);
+}
+
+function dlReport(){
+  var biased=results.filter(function(r){return r.biased;}),clean=results.filter(function(r){return !r.biased;});
+  var s='RESUME BIAS DETECTION REPORT\nGenerated: '+new Date().toLocaleString()+'\n'+'='.repeat(50)+'\n\nSUMMARY\nTotal: '+results.length+'\nBiased: '+biased.length+'\nClean: '+clean.length+'\n\n';
+  if(biased.length){
+    s+='='.repeat(50)+'\nBIASED RESUMES\n'+'='.repeat(50)+'\n\n';
+    biased.forEach(function(r){s+='Name: '+r.candidate_name+'\nATS Score: '+r.ats_score+'%\nBias: '+(r.bias_type.join(', ')||'N/A')+'\nReason: '+r.reason+'\nSummary: '+r.summary+'\n\n';});
+  }
+  if(clean.length){
+    s+='='.repeat(50)+'\nCLEAN RESUMES\n'+'='.repeat(50)+'\n\n';
+    clean.forEach(function(r){s+='Name: '+r.candidate_name+'\nATS Score: '+r.ats_score+'%\nSummary: '+r.summary+'\nPlatform: '+r.platform_comparison+'\nStatus: No bias\n\n';});
+  }
+  dl(s,'bias_report.txt');
+}
+
+function closeModal(){var m=document.getElementById('selectModal');if(m)m.remove();}
+
+function showSelectModal(){
+  if(!results.length){alert('No resumes scanned yet.');return;}
+  closeModal();
+  var overlay=document.createElement('div');overlay.id='selectModal';overlay.className='modal-overlay';
+  var box=document.createElement('div');box.className='modal-box';
+  var title=document.createElement('div');title.className='modal-title';title.textContent='Select Candidates';
+  var desc=document.createElement('p');desc.className='modal-sub';desc.textContent=results.length+' resumes scanned. How many top candidates to select by qualification?';
+  var row=document.createElement('div');row.className='modal-row';
+  var inp=document.createElement('input');inp.id='selectCount';inp.type='number';inp.min='1';inp.max=String(results.length);inp.value='1';
+  var hint=document.createElement('div');hint.style.cssText='font-size:11px;color:var(--tx3)';hint.textContent='max '+results.length;
+  row.appendChild(inp);row.appendChild(hint);
+  var btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;';
+  var runBtn=document.createElement('button');runBtn.className='btn btn-primary';runBtn.style.flex='1';runBtn.textContent='Select & Download';runBtn.onclick=runSelection;
+  var cancelBtn=document.createElement('button');cancelBtn.className='btn btn-outline';cancelBtn.style.flex='1';cancelBtn.textContent='Cancel';cancelBtn.onclick=closeModal;
+  btns.appendChild(runBtn);btns.appendChild(cancelBtn);
+  box.appendChild(title);box.appendChild(desc);box.appendChild(row);box.appendChild(btns);
+  overlay.appendChild(box);document.body.appendChild(overlay);
+}
+
+async function runSelection(){
+  var n=parseInt(document.getElementById('selectCount').value);
+  if(isNaN(n)||n<1){alert('Enter a valid number.');return;}
+  if(n>results.length){alert('Only '+results.length+' resumes available.');return;}
+  closeModal();
+  showErr('Selecting top '+n+' by ATS score...',true);
+  // Sort by ATS score descending — no AI call needed
+  var sorted = results.slice().sort(function(a,b){ return (b.ats_score||0)-(a.ats_score||0); });
+  var selected=sorted.slice(0,n);
+  var zip=new JSZip(),sFolder=zip.folder('Selected_Candidates'),cFolder=zip.folder('Confidential');
+  selected.forEach(function(r){sFolder.file('Resume_'+r.resumeId+'.txt','RESUME ID: '+r.resumeId+'\n'+'='.repeat(40)+'\n\n'+(r.anon_text||r.text));});
+  var details='SELECTED CANDIDATES — CONFIDENTIAL\nGenerated: '+new Date().toLocaleString()+'\nSelected: '+n+'\n'+'='.repeat(50)+'\n\n';
+  selected.forEach(function(r,i){
+    var phone=(r.text.match(/(\+?[\d][\d\s\-\.\(\)]{6,18}[\d])/)||['Not found'])[0].trim();
+    var email=(r.text.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||['Not found'])[0];
+    details+='Rank #'+(i+1)+'\nResume ID: '+r.resumeId+'\nName: '+r.candidate_name+'\nPhone: '+phone+' ('+r.resumeId+')\nEmail: '+email+'\nATS Score: '+r.ats_score+'%\nSummary: '+r.summary+'\nBias: '+(r.biased?'Detected — stripped':'None')+'\n\n';
+  });
+  cFolder.file('selected_candidates_CONFIDENTIAL.txt',details);
+  showErr('Preparing ZIP...',true);
+  var blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Selected_Candidates_Top'+n+'.zip';a.click();URL.revokeObjectURL(a.href);
+  showErr('Top '+n+' candidates exported!',true);
+}
+
+function dl(content,fname){
+  var b=new Blob([content],{type:'text/plain'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=fname;a.click();URL.revokeObjectURL(a.href);
+}
+
+
+var _chatHistory = [];
+var _chatCtx = {};
+
+function initChat(original, optimized, origScore, newScore, suggestions) {
+  _chatHistory = [];
+  _chatCtx = {original:original, optimized:optimized, origScore:origScore, newScore:newScore, suggestions:suggestions};
+  var msgs = document.getElementById('chatMessages');
+  if(msgs) {
+    msgs.innerHTML = '<div class="chat-msg ai"><div class="chat-bubble">Your resume has been optimized from <strong style="color:var(--amber)">'+origScore+'%</strong> to <strong style="color:var(--mint)">'+newScore+'%</strong>! I have full context of both versions. Ask me anything — <em>"improve my summary"</em>, <em>"add AWS keywords"</em>, <em>"rewrite bullet points"</em>, or <em>"what should I fix next?"</em></div></div>';
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  var inp = document.getElementById('chatInput');
+  if(inp) inp.focus();
+}
+
+function addChatMsg(container, role, text){
+  var d = document.createElement('div');
+  d.className = 'chat-msg ' + role;
+  d.innerHTML = '<div class="chat-bubble">' + text + '</div>';
+  container.appendChild(d);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendChat(){
+  var input = document.getElementById('chatInput'); if(!input) return;
+  var msg = input.value.trim(); if(!msg) return;
+  var keyEl = document.getElementById('empApiKey');
+  var key = (keyEl && keyEl.value.trim()) || (typeof y !== 'undefined' ? y : '');
+  if(!key){ addChatMsg(msgs, 'ai', 'No API key found. Please refresh the page.'); if(btn) btn.disabled=false; return; }
+  var msgs = document.getElementById('chatMessages'); if(!msgs) return;
+  var btn = document.getElementById('chatSendBtn');
+
+  input.value = '';
+  if(btn) btn.disabled = true;
+
+  // Add user bubble
+  var userDiv = document.createElement('div');
+  userDiv.className = 'chat-msg user';
+  userDiv.innerHTML = '<div class="chat-bubble">'+msg+'</div>';
+  msgs.appendChild(userDiv);
+
+  // Add typing indicator
+  var typingDiv = document.createElement('div');
+  typingDiv.className = 'chat-msg ai loading';
+  typingDiv.id = 'chatTyping';
+  typingDiv.innerHTML = '<div class="chat-bubble">Thinking...</div>';
+  msgs.appendChild(typingDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  var sys = 'You are an expert resume coach. You have full context of this candidate\'s resume.\n' +
+    'ORIGINAL RESUME (ATS: '+_chatCtx.origScore+'%):\n'+(_chatCtx.original||'').slice(0,1200)+'\n\n'+
+    'OPTIMIZED RESUME (ATS: '+_chatCtx.newScore+'%):\n'+(_chatCtx.optimized||'').slice(0,1200)+'\n\n'+
+    'SUGGESTIONS APPLIED: '+(_chatCtx.suggestions||[]).join('; ')+'\n\n'+
+    'Be specific, concise, and actionable. If asked to rewrite a section, do it directly.';
+
+  _chatHistory.push({role:'user', content:msg});
+
+  try {
+    var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+(document.getElementById('empApiKey').value.trim())},
+      body: JSON.stringify({model:'llama-3.1-8b-instant', max_tokens:600, temperature:0.7,
+        messages:[{role:'system',content:sys}].concat(_chatHistory)})
+    });
+    var data = await res.json();
+    var reply = (data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'Sorry, I could not respond.';
+    _chatHistory.push({role:'assistant', content:reply});
+
+    var t = document.getElementById('chatTyping'); if(t) t.remove();
+    var aiDiv = document.createElement('div');
+    aiDiv.className = 'chat-msg ai';
+    aiDiv.innerHTML = '<div class="chat-bubble">'+reply.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')+'</div>';
+    msgs.appendChild(aiDiv);
+  } catch(e) {
+    var t = document.getElementById('chatTyping'); if(t) t.remove();
+    var errDiv = document.createElement('div');
+    errDiv.className = 'chat-msg ai';
+    var errMsg = e.message || String(e);
+    var friendlyMsg = errMsg.includes('429') ? 'Too many requests — wait a moment and try again.' :
+                      errMsg.includes('401') ? 'API key issue — please refresh.' :
+                      'Something went wrong. Please try again.';
+    errDiv.innerHTML = '<div class="chat-bubble" style="color:var(--coral)">' + friendlyMsg + '</div>';
+    msgs.appendChild(errDiv);
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+  if(btn) btn.disabled = false;
+  input.focus();
+}
+
+// ══════════════════════════════════════════════════
+// ── STORAGE HELPERS ────────────────────────────────
+// ══════════════════════════════════════════════════
+function stGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'[]'); } catch(e){ return []; } }
+function stSet(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).substr(2,5); }
+
+// ══════════════════════════════════════════════════
+// ── ADMIN ROUTING ──────────────────────────────────
+// ══════════════════════════════════════════════════
+function goAdminSection(section){
+  document.getElementById('adminLanding').style.display = 'none';
+  if(section === 'posting'){
+    document.getElementById('adminJobScreen').style.display = 'block';
+    loadJobPostings();
+  } else {
+    document.getElementById('adminScreen').style.display = 'block';
+    if(y && document.getElementById('apiKey')) document.getElementById('apiKey').value = y;
+  }
+}
+
+function goAdminBack(){
+  document.getElementById('adminJobScreen').style.display = 'none';
+  document.getElementById('adminScreen').style.display = 'none';
+  document.getElementById('adminLanding').style.display = 'flex';
+}
+
+// Override goRole to show admin landing instead of directly entering admin
+var _origGoRole = goRole;
+goRole = function(role){
+  currentRole = role;
+  document.getElementById('roleScreen').style.display = 'none';
+  if(role === 'employee'){
+    document.getElementById('employeeScreen').style.display = 'block';
+    if(y && document.getElementById('empApiKey')) document.getElementById('empApiKey').value = y;
+  } else {
+    // Show admin landing instead
+    document.getElementById('adminLanding').style.display = 'flex';
+  }
+};
+
+function goBack(){
+  document.getElementById('roleScreen').style.display = 'flex';
+  document.getElementById('employeeScreen').style.display = 'none';
+  document.getElementById('adminScreen').style.display = 'none';
+  document.getElementById('adminLanding').style.display = 'none';
+  document.getElementById('adminJobScreen').style.display = 'none';
+  currentRole = null;
+  results = [];
+}
+
+// ══════════════════════════════════════════════════
+// ── JOB POSTINGS ───────────────────────────────────
+// ══════════════════════════════════════════════════
+var activeJobId = null;
+var activeAppId = null;
+
+function createJobPosting(){
+  var title = document.getElementById('jpTitle').value.trim();
+  var desc  = document.getElementById('jpDesc').value.trim();
+  if(!title){ alert('Enter a job title.'); return; }
+  var postings = stGet('ycb_postings');
+  var posting = { id:genId(), title:title, description:desc, date:new Date().toLocaleString() };
+  postings.push(posting);
+  stSet('ycb_postings', postings);
+  document.getElementById('jpTitle').value = '';
+  document.getElementById('jpDesc').value = '';
+  loadJobPostings();
+  selectPosting(posting.id);
+}
+
+function deletePosting(id){
+  if(!confirm('Delete this job posting? All applicant data will remain.')) return;
+  var postings = stGet('ycb_postings').filter(function(p){ return p.id !== id; });
+  stSet('ycb_postings', postings);
+  if(activeJobId === id){
+    activeJobId = null;
+    var jpMain = document.getElementById('jpMain');
+    var jpEmpty = document.getElementById('jpEmpty');
+    if(jpMain) jpMain.style.display = 'none';
+    if(jpEmpty) jpEmpty.style.display = 'block';
+  }
+  loadJobPostings();
+}
+
+function loadJobPostings(){
+  var postings = stGet('ycb_postings');
+  var el = document.getElementById('jobPostingsList');
+  if(!postings.length){ el.innerHTML = '<div style="font-size:12px;color:var(--tx3)">No postings yet</div>'; return; }
+  el.innerHTML = postings.slice().reverse().map(function(p){
+    var apps = stGet('ycb_applications').filter(function(a){ return matchApp(a, p); });
+    var hasNew = apps.some(function(a){
+      var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId === a.id; });
+      return msgs.length === 0;
+    });
+    return '<div class="job-card'+(activeJobId===p.id?' active':'')+'" onclick="selectPosting(\''+p.id+'\')">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between">'+
+        '<div style="flex:1">'+
+          '<div class="job-card-title">'+p.title+(hasNew&&apps.length?'<span class="notify-badge">'+apps.length+'</span>':'')+'</div>'+
+          '<div class="job-card-meta">'+apps.length+' applicant'+(apps.length!==1?'s':'')+' · '+p.date+'</div>'+
+        '</div>'+
+        '<button onclick="event.stopPropagation();deletePosting(\''+p.id+'\')" style="background:none;border:none;cursor:pointer;color:var(--coral);font-size:14px;padding:4px 6px;border-radius:6px;opacity:.7" title="Delete posting"><i class="ti ti-trash"></i></button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function matchApp(app, posting){
+  if(!app || !posting) return false;
+  var pText = (posting.title + ' ' + posting.description).toLowerCase();
+  var aText = (app.jobTitle + ' ' + (app.resumeText||'')).toLowerCase();
+  // Simple keyword overlap
+  var pWords = pText.split(/\W+/).filter(function(w){ return w.length > 3; });
+  return pWords.some(function(w){ return aText.includes(w); }) || 
+    app.jobTitle.toLowerCase().includes(posting.title.toLowerCase().split(/\s+/)[0]) ||
+    posting.title.toLowerCase().includes(app.jobTitle.toLowerCase().split(/\s+/)[0]);
+}
+
+function selectPosting(id){
+  activeJobId = id;
+  activeAppId = null;
+  var postings = stGet('ycb_postings');
+  var posting = postings.find(function(p){ return p.id === id; });
+  if(!posting) return;
+  document.getElementById('jpEmpty').style.display = 'none';
+  document.getElementById('jpMain').style.display = 'flex';
+  document.getElementById('jpSelectedTitle').textContent = posting.title;
+  document.getElementById('jpSelectedMeta').textContent = 'Created: '+posting.date;
+  document.getElementById('msgSection').style.display = 'none';
+  loadJobPostings();
+  loadApplicants(posting);
+}
+
+function loadApplicants(posting){
+  var apps = stGet('ycb_applications').filter(function(a){ return matchApp(a, posting); });
+  var el = document.getElementById('applicantsList');
+  document.getElementById('appCount').textContent = apps.length;
+  if(!apps.length){
+    el.innerHTML = '<div class="empty-state" style="padding:2rem"><div class="empty-title" style="font-size:14px">No applicants yet</div><div class="empty-sub">Candidates who apply for similar positions will appear here.</div></div>';
+    return;
+  }
+  el.innerHTML = apps.map(function(a){
+    var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId === a.id; });
+    var atsColor = a.atsScore>=80?'var(--mint)':a.atsScore>=60?'var(--amber)':'var(--coral)';
+    return '<div class="app-card'+(activeAppId===a.id?' selected':'')+'" onclick="selectApplicant(\''+a.id+'\')">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center">'+
+        '<div>'+
+          '<div class="app-name">'+a.candidateName+'</div>'+
+          '<div class="app-meta">Applied for: '+a.jobTitle+' · '+a.date+'</div>'+
+          '<div class="app-meta">Resume: '+a.resumeType+' · ATS: <span style="color:'+atsColor+'">'+a.atsScore+'%</span></div>'+
+        '</div>'+
+        '<div style="text-align:right">'+
+          (msgs.length ? '<div style="font-size:11px;color:var(--tx3)">'+msgs.length+' msg'+(msgs.length!==1?'s':'')+'</div>' : '<div style="font-size:11px;color:var(--amber)">New</div>')+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function selectApplicant(appId){
+  activeAppId = appId;
+  var apps = stGet('ycb_applications');
+  var app = apps.find(function(a){ return a.id === appId; });
+  if(!app) return;
+  var posting = stGet('ycb_postings').find(function(p){ return p.id === activeJobId; });
+  if(posting) loadApplicants(posting);
+  document.getElementById('msgSection').style.display = 'block';
+  document.getElementById('msgApplicantName').textContent = app.candidateName + ' — ' + app.jobTitle;
+  loadMessages(appId);
+}
+
+function loadMessages(appId){
+  var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId === appId; });
+  var el = document.getElementById('msgList');
+  if(!msgs.length){ el.innerHTML = '<div class="msg-empty">No messages yet. Start the conversation!</div>'; return; }
+  el.innerHTML = msgs.map(function(m){
+    var isAdmin = m.sender === 'admin';
+    return '<div class="chat-msg '+(isAdmin?'user':'ai')+'">'+
+      '<div style="font-size:9px;color:var(--tx3);margin-bottom:2px">'+(isAdmin?'You (HR)':'Candidate')+' · '+m.time+'</div>'+
+      '<div class="chat-bubble">'+m.text+'</div>'+
+    '</div>';
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendAdminMsg(){
+  var inp = document.getElementById('adminMsgInput'); if(!inp) return;
+  var text = inp.value.trim(); if(!text || !activeAppId) return;
+  var msgs = stGet('ycb_messages');
+  msgs.push({ id:genId(), applicationId:activeAppId, sender:'admin', text:text, time:new Date().toLocaleTimeString() });
+  stSet('ycb_messages', msgs);
+  inp.value = '';
+  loadMessages(activeAppId);
+}
+
+// ══════════════════════════════════════════════════
+// ── CANDIDATE APPLY ─────────────────────────────── 
+// ══════════════════════════════════════════════════
+var _applyResumeChoice = 'original';
+var _optimizedText = '';
+
+function showApplyModal(){
+  document.getElementById('applyName').value = '';
+  document.getElementById('applyJobTitle').value = '';
+  document.getElementById('applyFileInput').value = '';
+  document.getElementById('applyFileInfo').style.display = 'none';
+  document.getElementById('applyFileInfo').textContent = '';
+  window._applyResumeText = '';
+  document.getElementById('applyModal').style.display = 'flex';
+}
+
+function handleApplyFile(input){
+  var file = input.files[0]; if(!file) return;
+  var r = new FileReader();
+  r.onload = function(e){
+    window._applyResumeText = e.target.result || '';
+    // Calculate ATS score from this specific uploaded file
+    var jobKws = [];
+    var kwTags = document.getElementById('jobKwTags');
+    if(kwTags) kwTags.querySelectorAll('span').forEach(function(sp){ jobKws.push(sp.textContent.trim()); });
+    var atsRes = calcATSScore(window._applyResumeText, jobKws);
+    window._applyAtsScore = atsRes.score;
+    var col = atsRes.score>=80?'var(--mint)':atsRes.score>=60?'var(--amber)':'var(--coral)';
+    var info = document.getElementById('applyFileInfo');
+    info.style.display = 'block';
+    info.innerHTML = '<i class="ti ti-file-check" style="font-size:12px;vertical-align:-1px;margin-right:5px"></i>' + file.name +
+      ' &nbsp;<span style="font-weight:700;color:'+col+'">ATS: '+atsRes.score+'%</span>';
+  };
+  r.readAsText(file);
+}
+
+function selectResume(type){
+  _applyResumeChoice = type;
+  document.getElementById('choiceOrig').classList.toggle('selected', type==='original');
+  document.getElementById('choiceOpt').classList.toggle('selected',  type==='optimized');
+}
+
+function closeApplyModal(){ document.getElementById('applyModal').style.display = 'none'; }
+
+function submitApplication(){
+  var name = document.getElementById('applyName').value.trim();
+  var jobTitle = document.getElementById('applyJobTitle').value.trim();
+  if(!name){ alert('Please enter your name.'); return; }
+  if(!jobTitle){ alert('Please enter the job title you are applying for.'); return; }
+  var resumeText = window._applyResumeText || empResumeText || '';
+  if(!resumeText){ alert('Please upload a resume file.'); return; }
+  var app = {
+    id: genId(),
+    candidateName: name,
+    jobTitle: jobTitle,
+    resumeType: 'uploaded',
+    resumeText: resumeText.slice(0, 3000),
+    atsScore: window._applyAtsScore || (empATS ? empATS.score : 0),
+    date: new Date().toLocaleDateString(),
+    status: 'pending'
+  };
+  var apps = stGet('ycb_applications');
+  apps.push(app);
+  stSet('ycb_applications', apps);
+  closeApplyModal();
+  // Show confirmation
+  showErr('Application submitted! Check for messages from HR in your notifications.', true, true);
+  // Show messages button in candidate view
+  showCandidateMessages(app.id);
+}
+
+function showCandidateMessages(appId){
+  var el = document.getElementById('empResults');
+  if(!el) return;
+  // Add notification panel if not already there
+  if(document.getElementById('candMsgPanel')) return;
+  var panel = document.createElement('div');
+  panel.id = 'candMsgPanel';
+  panel.className = 'ats-result-card';
+  panel.style.borderColor = 'var(--mint)';
+  panel.innerHTML = 
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
+      '<div style="font-size:12px;font-weight:600;color:var(--mint)"><i class="ti ti-send" style="font-size:13px;margin-right:6px"></i>Application Submitted</div>'+
+      '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="refreshCandMsgs(\''+appId+'\')"><i class="ti ti-refresh" style="font-size:12px"></i> Refresh</button>'+
+    '</div>'+
+    '<div class="msg-panel">'+
+      '<div class="chat-header">Messages from HR</div>'+
+      '<div class="msg-list" id="candMsgList'+appId+'"><div class="msg-empty">No messages yet — HR will reach out soon.</div></div>'+
+      '<div class="chat-input-row">'+
+        '<input type="text" id="candMsgInput'+appId+'" placeholder="Reply to HR..." onkeydown="if(event.key===\'Enter\')sendCandMsg(\''+appId+'\')"/>'+
+        '<button class="chat-send-btn" onclick="sendCandMsg(\''+appId+'\')"><i class="ti ti-send" style="font-size:13px"></i></button>'+
+      '</div>'+
+    '</div>';
+  el.appendChild(panel);
+  refreshCandMsgs(appId);
+}
+
+function refreshCandMsgs(appId){
+  var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId === appId; });
+  var el = document.getElementById('candMsgList'+appId);
+  if(!el) return;
+  if(!msgs.length){ el.innerHTML = '<div class="msg-empty">No messages yet — HR will reach out soon.</div>'; return; }
+  el.innerHTML = msgs.map(function(m){
+    var isAdmin = m.sender === 'admin';
+    return '<div class="chat-msg '+(isAdmin?'ai':'user')+'">'+
+      '<div style="font-size:9px;color:var(--tx3);margin-bottom:2px">'+(isAdmin?'HR Team':'You')+' · '+m.time+'</div>'+
+      '<div class="chat-bubble">'+m.text+'</div>'+
+    '</div>';
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendCandMsg(appId){
+  var inp = document.getElementById('candMsgInput'+appId); if(!inp) return;
+  var text = inp.value.trim(); if(!text) return;
+  var msgs = stGet('ycb_messages');
+  msgs.push({ id:genId(), applicationId:appId, sender:'candidate', text:text, time:new Date().toLocaleTimeString() });
+  stSet('ycb_messages', msgs);
+  inp.value = '';
+  refreshCandMsgs(appId);
+}
+
+function deleteApplication(id){
+  if(!confirm('Withdraw this application? This cannot be undone.')) return;
+  var apps = stGet('ycb_applications').filter(function(a){ return a.id !== id; });
+  stSet('ycb_applications', apps);
+  var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId !== id; });
+  stSet('ycb_messages', msgs);
+}
+
+function showMyApplications(){
+  var apps = stGet('ycb_applications');
+  var empResults = document.getElementById('empResults');
+  var empEmpty = document.getElementById('empEmpty');
+  if(!empResults) return;
+  empEmpty.style.display = 'none';
+  empResults.style.display = 'flex';
+
+  // Remove existing apps panel if any
+  var existing = document.getElementById('myAppsPanel');
+  if(existing) existing.remove();
+
+  var panel = document.createElement('div');
+  panel.id = 'myAppsPanel';
+  panel.className = 'ats-result-card';
+
+  if(!apps.length){
+    panel.innerHTML = '<div style="font-size:13px;color:var(--tx2);text-align:center;padding:1rem">No applications submitted yet.</div>';
+    empResults.appendChild(panel);
+    return;
+  }
+
+  panel.innerHTML = '<div style="font-family:Space Grotesk,sans-serif;font-size:15px;font-weight:700;margin-bottom:1rem;color:var(--tx)">My Applications</div>' +
+    apps.map(function(app){
+      var msgs = stGet('ycb_messages').filter(function(m){ return m.applicationId === app.id; });
+      var unread = msgs.filter(function(m){ return m.sender === 'admin'; });
+      var atsCol = app.atsScore>=80?'var(--mint)':app.atsScore>=60?'var(--amber)':'var(--coral)';
+      return '<div class="app-card" style="cursor:default;margin-bottom:8px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+          '<div style="flex:1">'+
+            '<div class="app-name">'+app.jobTitle+'</div>'+
+            '<div class="app-meta">Submitted: '+app.date+' · ATS: <span style="color:'+atsCol+'">'+app.atsScore+'%</span></div>'+
+          '</div>'+
+          '<div style="display:flex;align-items:center;gap:8px">'+
+            (unread.length ? '<span style="background:var(--coral);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:2px 8px">'+unread.length+' from HR</span>' : '<span style="font-size:11px;color:var(--tx3)">No messages yet</span>')+
+            '<button onclick="deleteApplication(\''+app.id+'\');showMyApplications()" style="background:none;border:none;cursor:pointer;color:var(--coral);font-size:14px;padding:4px 6px;border-radius:6px;opacity:.7" title="Withdraw application"><i class="ti ti-trash"></i></button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="msg-panel">'+
+          '<div class="chat-header">Messages</div>'+
+          '<div class="msg-list" id="myMsgList_'+app.id+'">'+
+            (msgs.length ? msgs.map(function(m){
+              var isAdmin = m.sender==='admin';
+              return '<div class="chat-msg '+(isAdmin?'ai':'user')+'">'+
+                '<div style="font-size:9px;color:var(--tx3);margin-bottom:2px">'+(isAdmin?'HR Team':'You')+' · '+m.time+'</div>'+
+                '<div class="chat-bubble">'+m.text+'</div>'+
+              '</div>';
+            }).join('') : '<div class="msg-empty">No messages yet.</div>')+
+          '</div>'+
+          '<div class="chat-input-row">'+
+            '<input type="text" id="myCandInput_'+app.id+'" placeholder="Reply to HR..."/>'+
+            '<button class="chat-send-btn" onclick="replyCand(event)"><i class="ti ti-send" style="font-size:13px"></i></button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+
+  empResults.appendChild(panel);
+}
+
+function replyCand(evtOrId){
+  var appId = typeof evtOrId==='string' ? evtOrId : evtOrId.target.previousElementSibling.id.replace('myCandInput_','');
+  var inp = document.getElementById('myCandInput_'+appId); if(!inp) return;
+  var text = inp.value.trim(); if(!text) return;
+  var msgs = stGet('ycb_messages');
+  msgs.push({ id:genId(), applicationId:appId, sender:'candidate', text:text, time:new Date().toLocaleTimeString() });
+  stSet('ycb_messages', msgs);
+  inp.value = '';
+  showMyApplications(); // refresh
+}
+</script>
+
+<!-- ══ ADMIN LANDING ══ -->
+<div id="adminLanding" style="display:none;position:relative;z-index:1;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:2rem;gap:2rem">
+  <div class="role-title">Admin / <span>HR Mode</span></div>
+  <div class="role-sub">What would you like to do?</div>
+  <div class="role-cards">
+    <div class="admin-opt-card posting" onclick="goAdminSection('posting')">
+      <div class="admin-opt-icon"><i class="ti ti-briefcase"></i></div>
+      <h2>Job Postings</h2>
+      <p>Create job postings, view candidates who applied, and message them directly.</p>
+    </div>
+    <div class="admin-opt-card analyse" onclick="goAdminSection('analyse')">
+      <div class="admin-opt-icon"><i class="ti ti-chart-bar"></i></div>
+      <h2>Analyse Resumes</h2>
+      <p>Bulk scan resumes, get ATS scores, summaries, and export candidate reports.</p>
+    </div>
+  </div>
+  <div style="margin-top:1rem"><span class="back-btn" style="cursor:pointer" onclick="goBack()"><i class="ti ti-arrow-left" style="font-size:11px"></i> Back</span></div>
+</div>
+
+<!-- ══ JOB POSTING SCREEN ══ -->
+<div id="adminJobScreen" style="display:none">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-name">Job Postings</div>
+        <div class="back-btn" onclick="goAdminBack()"><i class="ti ti-arrow-left" style="font-size:11px"></i> Back</div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-plus" style="font-size:12px"></i>New Posting</div>
+        <div class="field"><label>Job Title</label><input type="text" id="jpTitle" placeholder="e.g. Senior Software Engineer"/></div>
+        <div class="field"><label>Description &amp; Requirements</label><textarea id="jpDesc" placeholder="Skills, experience, responsibilities..." style="min-height:90px"></textarea></div>
+        <button class="btn btn-full" style="background:linear-gradient(135deg,var(--amber),#C07810);color:#fff;margin-bottom:8px" onclick="createJobPosting()"><i class="ti ti-plus" style="font-size:14px"></i> Create Posting</button>
+      </div>
+      <div class="sb-section">
+        <div class="sb-label"><i class="ti ti-list" style="font-size:12px"></i>Your Postings</div>
+        <div id="jobPostingsList"><div style="font-size:12px;color:var(--tx3)">No postings yet</div></div>
+      </div>
+      <div style="flex:1"></div>
+    </aside>
+    <main class="main">
+      <div id="jpEmpty" class="empty-state">
+        <div class="empty-icon"><i class="ti ti-users"></i></div>
+        <div class="empty-title">Select a job posting</div>
+        <div class="empty-sub">Create a posting or select one to view matching applicants.</div>
+      </div>
+      <div id="jpMain" style="display:none;flex-direction:column;gap:1.5rem">
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700" id="jpSelectedTitle"></div>
+          <div style="font-size:12px;color:var(--tx3);margin-top:4px" id="jpSelectedMeta"></div>
+        </div>
+        <div>
+          <div class="sec-head"><div class="sec-dot green"></div><div class="sec-title">Applicants</div><span class="sec-count green" id="appCount">0</span></div>
+          <div id="applicantsList"></div>
+        </div>
+        <div id="msgSection" style="display:none">
+          <div class="sec-head"><div class="sec-dot" style="background:var(--accent2)"></div><div class="sec-title" id="msgApplicantName">Messages</div></div>
+          <div class="msg-panel">
+            <div class="msg-list" id="msgList"><div class="msg-empty">No messages yet.</div></div>
+            <div class="chat-input-row">
+              <input type="text" id="adminMsgInput" placeholder="Message this candidate..." onkeydown="if(event.key==='Enter')sendAdminMsg()"/>
+              <button class="chat-send-btn" onclick="sendAdminMsg()"><i class="ti ti-send" style="font-size:13px"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══ APPLY MODAL ══ -->
+<div id="applyModal" style="display:none;position:fixed;inset:0;background:rgba(5,10,24,0.85);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:1rem">
+  <div style="background:var(--s1);border:1px solid var(--bd2);border-radius:var(--rxl);padding:2rem;max-width:440px;width:100%">
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;color:var(--tx)">Apply for a Job</div>
+    <div style="font-size:13px;color:var(--tx2);margin-bottom:1.25rem;line-height:1.6">Fill in your details and upload your resume.</div>
+    <div class="field" style="margin-bottom:1rem"><label>Your Name</label><input type="text" id="applyName" placeholder="Your full name"/></div>
+    <div class="field" style="margin-bottom:1rem"><label>Position Applying For</label><input type="text" id="applyJobTitle" placeholder="e.g. Software Engineer at Google"/></div>
+    <div class="field" style="margin-bottom:1.25rem">
+      <label>Upload Resume (.txt)</label>
+      <input type="file" id="applyFileInput" accept=".txt" style="display:none" onchange="handleApplyFile(this)"/>
+      <button class="btn btn-outline btn-full" style="margin-bottom:0" onclick="document.getElementById('applyFileInput').click()"><i class="ti ti-upload" style="font-size:14px"></i> Choose Resume File</button>
+      <div id="applyFileInfo" style="font-size:12px;color:var(--mint);margin-top:6px;display:none"></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="submitApplication()"><i class="ti ti-send" style="font-size:14px"></i> Submit Application</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="closeApplyModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+</body></html>
